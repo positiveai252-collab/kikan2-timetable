@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>基幹2 時刻表</title>
+<meta name="claude:search" content="名古屋市バス「基幹2」の乗車停留所と降車停留所を選び、現在時刻・出発時刻・到着時刻から次のバスを最大5件探せる時刻表アプリ。停留所は入力の予測候補、方面別の折りたたみ一覧、路線の簡易マップから選べ、星印でお気に入りにした停留所は一覧のいちばん上に出る。結果には発着時刻、所要時間、乗換回数、運賃、のりばを表示する。白地に水色とオレンジの乗換案内風の画面。">
+<meta name="theme-color" content="#1aa3e6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#111417);--ink:light-dark(#1a1a1a,#f1f3f5);--gray:light-dark(#6b7280,#a3abb5);--line:light-dark(#e6e9ed,#2b3138);
+--soft:light-dark(#f5f7f9,#1a1f24);--main:#1aa3e6;--main-d:light-dark(#0b7fbf,#5cc2f2);--tint:light-dark(#e8f6fd,#13293a);
+--sub:#f39200;--sub-d:light-dark(#d97800,#ffb04a);--subtint:light-dark(#fff3e2,#3a2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px 48px}
+header{background:var(--main);color:#fff}
+header .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
+.badge{background:#fff;color:var(--main-d);font-weight:700;border-radius:6px;padding:2px 10px;font-size:15px}
+:root[data-theme=dark] .badge{color:#0b7fbf}
+header h1{font-size:20px;margin:0;font-weight:700;line-height:1.2}
+header small{display:block;font-size:12px;opacity:.9;font-weight:400}
+/* search card */
+.card{background:var(--bg);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1px solid var(--line);margin-top:16px;padding:16px}
+.od{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px;align-items:center}
+.fields{display:grid;gap:8px}
+.field{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border:1px solid var(--line);border-radius:4px;background:var(--soft);padding:8px 12px;text-align:left}
+.field .lab{flex:none;font-size:13px;font-weight:700;color:#fff;border-radius:3px;padding:2px 8px}
+.field.o .lab{background:var(--main)}.field.d .lab{background:var(--sub)}
+.field .nm{font-size:18px;font-weight:700}
+.field .nm.ph{color:var(--gray);font-weight:400;font-size:16px}
+.swap{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--main-d)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--main);border-radius:4px;overflow:hidden;margin-top:14px}
+.seg button{border:0;background:var(--bg);min-height:44px;font-weight:500;color:var(--main-d)}
+.seg button+button{border-left:1px solid var(--main)}
+.seg button[aria-pressed=true]{background:var(--main);color:#fff;font-weight:700}
+.when{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;min-height:48px}
+.when input{min-height:44px;border:1px solid var(--line);border-radius:4px;padding:6px 10px;background:var(--soft);font-size:16px}
+.now{font-size:15px;color:var(--gray)}.now b{color:var(--ink);font-size:20px}
+.daytype{font-size:13px;color:var(--gray);margin-left:auto}
+.go{display:block;width:100%;margin-top:14px;min-height:52px;border:0;border-radius:999px;background:var(--sub);color:#fff;font-size:18px;font-weight:700;letter-spacing:.1em}
+.go:active{background:var(--sub-d)}
+.recent{display:flex;gap:8px;overflow-x:auto;margin-top:12px;padding-bottom:2px}
+.recent button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--gray);min-height:36px}
+/* results */
+.rhead{display:flex;align-items:baseline;gap:8px;margin:24px 0 4px;flex-wrap:wrap}
+.rhead h2{font-size:18px;margin:0}
+.rhead span{color:var(--gray);font-size:13px}
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--line);margin-top:8px}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;color:var(--gray);font-weight:500;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-pressed=true]{color:var(--main-d);border-bottom-color:var(--main);font-weight:700}
+.res{list-style:none;margin:0;padding:0}
+.r{border-bottom:1px solid var(--line)}
+.rbtn{display:block;width:100%;border:0;background:none;text-align:left;padding:14px 4px}
+.rtop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.no{width:24px;height:24px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--gray);flex:none}
+.tm{font-size:24px;font-weight:700;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.tm .ar{color:var(--gray);font-weight:400;margin:0 4px;font-size:18px}
+.tags{display:flex;gap:4px}
+.tag{font-size:12px;font-weight:700;border-radius:3px;padding:1px 6px;color:#fff}
+.tag.f{background:var(--sub)}.tag.e{background:var(--main)}.tag.n{background:var(--gray)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--gray);font-size:14px;margin-top:4px;padding-left:32px}
+.meta b{color:var(--ink);font-weight:700}
+.meta .fare b{color:var(--sub-d)}
+.wait{color:var(--main-d);font-weight:700}
+.det{padding:4px 4px 18px 32px}
+.leg{position:relative;padding-left:22px;margin:6px 0}
+.leg::before{content:"";position:absolute;left:6px;top:10px;bottom:10px;width:4px;background:var(--main);border-radius:2px}
+.st{position:relative;display:flex;gap:10px;align-items:baseline;min-height:30px}
+.st::before{content:"";position:absolute;left:-21px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--main)}
+.st .t{font-variant-numeric:tabular-nums;font-weight:700;width:3.2em;flex:none}
+.st .s{font-weight:700}
+.st .p{font-size:13px;color:var(--gray)}
+.mid{font-size:13px;color:var(--gray);padding:6px 0 6px 3.9em}
+.mid button{border:0;background:none;color:var(--main-d);padding:0;font-size:13px;text-decoration:underline;min-height:28px}
+.via{list-style:none;margin:0 0 4px;padding:0 0 0 3.9em;font-size:13px;color:var(--gray)}
+.dest{display:inline-block;font-size:13px;background:var(--tint);color:var(--main-d);border-radius:3px;padding:1px 8px;margin:2px 0 2px 3.9em}
+.xfer{font-size:13px;color:var(--sub-d);font-weight:700;margin:4px 0 4px 22px;padding:4px 10px;background:var(--subtint);border-radius:3px;display:inline-block}
+.farebox{margin-top:10px;font-size:14px;background:var(--soft);border-radius:8px;padding:10px 12px}
+.empty{padding:24px 8px;color:var(--gray);text-align:center}
+.note{font-size:12px;color:var(--gray);margin-top:24px;line-height:1.7}
+.note a{color:var(--main-d)}
+/* picker */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;flex-direction:column}
+.sheet[hidden]{display:none}
+.sh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--bg)}
+.sh .x{width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--gray);flex:none}
+.sh .ttl{font-weight:700;flex:none}
+.q{flex:1;min-height:44px;border:2px solid var(--main);border-radius:4px;padding:6px 12px;font-size:16px;background:var(--bg)}
+.ptabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
+.ptabs button{border:0;background:none;min-height:46px;color:var(--gray);font-weight:500;border-bottom:3px solid transparent}
+.ptabs button[aria-pressed=true]{color:var(--main-d);border-bottom-color:var(--main);font-weight:700}
+.pbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch}
+.pin{max-width:1100px;margin:0 auto;padding:8px 12px 40px}
+.sug{list-style:none;margin:0;padding:0}
+#pin>.sug,#pin>details,#pin>.favs,#pin>.chips,#pin>.lbl,#pin>.empty{max-width:720px;margin-left:auto;margin-right:auto}
+.sug li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.sug li>button.pick{flex:1}
+.fav{flex:none;width:52px;border:0;background:none;display:grid;place-items:center;color:var(--gray)}
+.fav svg{width:24px;height:24px}
+.fav[aria-pressed=true]{color:var(--sub)}
+.fav[aria-pressed=true] svg{fill:currentColor}
+.favs{border:2px solid var(--sub);border-radius:8px;margin:8px 0;overflow:hidden}
+.favs h3{margin:0;padding:10px 14px;font-size:15px;background:var(--subtint);color:var(--sub-d);display:flex;align-items:center;gap:6px}
+.favs .sug li:last-child{border-bottom:0}
+.favs .sug button.pick{padding-left:14px}
+.sug button.pick{display:flex;width:100%;align-items:baseline;gap:10px;border:0;background:none;text-align:left;padding:12px 6px;min-height:52px}
+.sug .s{font-size:17px;font-weight:700}
+.sug .y{font-size:13px;color:var(--gray)}
+.sug mark{background:none;color:var(--main-d)}
+details.g{border:1px solid var(--line);border-radius:8px;margin:8px 0;overflow:hidden}
+details.g summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;min-height:50px;font-weight:700;background:var(--soft);cursor:pointer}
+details.g summary::-webkit-details-marker{display:none}
+details.g summary::after{content:"";width:9px;height:9px;border-right:2px solid var(--gray);border-bottom:2px solid var(--gray);transform:rotate(45deg);margin-right:4px;transition:transform .2s}
+details.g[open] summary::after{transform:rotate(-135deg)}
+details.g summary span{font-weight:400;color:var(--gray);font-size:13px;margin-left:8px}
+details.g .sug button.pick{padding-left:14px}
+details.g .sug li:last-child{border-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.chips button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px;font-size:14px}
+.lbl{font-size:13px;color:var(--gray);margin:12px 0 0}
+.mapbox{overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--soft);margin-top:8px;-webkit-overflow-scrolling:touch}
+.mapbox svg{display:block}
+.mapbox .ln{fill:none;stroke:var(--main);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.mapbox .ln.b{stroke:var(--main-d);stroke-width:4}
+.mapbox .dot{fill:var(--bg);stroke:var(--main-d);stroke-width:3}
+.mapbox .hit{fill:transparent;cursor:pointer}
+.mapbox text{font-size:13px;fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--soft);stroke-width:4px}
+.mapbox g.sel .dot{fill:var(--sub);stroke:var(--sub)}
+.mapbox g.sel text{fill:var(--sub-d);font-weight:700}
+.mapbox g:hover .dot{stroke-width:5}
+.maphint{font-size:13px;color:var(--gray);margin:8px 0 0}
+.zoom{display:flex;gap:8px;margin-top:8px}
+.zoom button{width:44px;height:40px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:20px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><span class="badge">基幹2</span><h1>市バス時刻表<small>名古屋駅・栄 〜 猪高車庫・引山・四軒家</small></h1></div></header>
+<main class="wrap">
+  <section class="card" aria-label="検索条件">
+    <div class="od">
+      <div class="fields">
+        <button class="field o" id="fo" type="button"><span class="lab">乗車</span><span class="nm ph" id="no">どこから乗りますか</span></button>
+        <button class="field d" id="fd" type="button"><span class="lab">降車</span><span class="nm ph" id="nd">どこで降りますか</span></button>
+      </div>
+      <button class="swap" id="swap" type="button" aria-label="乗車と降車を入れ替え"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button>
+    </div>
+    <div class="seg" role="group" aria-label="時刻の指定">
+      <button type="button" data-m="now" aria-pressed="true">現在時刻</button>
+      <button type="button" data-m="dep" aria-pressed="false">出発</button>
+      <button type="button" data-m="arr" aria-pressed="false">到着</button>
+    </div>
+    <div class="when">
+      <span class="now" id="nowbox">いま <b id="nowt">--:--</b></span>
+      <input type="date" id="dt" aria-label="日付" hidden>
+      <input type="time" id="tm" aria-label="時刻" hidden>
+      <span class="daytype" id="daytype"></span>
+    </div>
+    <button class="go" id="go" type="button">検索</button>
+    <div class="recent" id="recent"></div>
+  </section>
+  <section id="out" aria-live="polite"></section>
+  <p class="note" id="note"></p>
+</main>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="pttl">
+  <div class="sh"><button class="x" id="px" type="button" aria-label="閉じる">✕</button><span class="ttl" id="pttl">乗車</span><input class="q" id="q" type="search" placeholder="停留所名・よみがなで検索" autocomplete="off" enterkeyhint="search"></div>
+  <div class="ptabs" id="ptabs"><button type="button" data-t="list" aria-pressed="true">一覧から選ぶ</button><button type="button" data-t="map" aria-pressed="false">地図から選ぶ</button></div>
+  <div class="pbody"><div class="pin" id="pin"></div></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>{m=((m%1440)+1440)%1440;return Math.floor(m/60)+':'+pad(m%60)};
+const FARE=210,FARE_C=100;
+// 祝日（土日を除き日曜・休日ダイヤ）と年末年始・お盆の特別ダイヤ（交通局サイトの設定より）
+const HOL=new Set(['2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03','2027-01-11','2027-02-11','2027-02-23','2027-03-22','2027-04-29','2027-05-03','2027-05-04','2027-05-05','2027-07-19','2027-08-11','2027-08-13','2027-08-14','2027-08-15','2027-09-20','2027-09-23','2027-10-11','2027-11-03','2027-11-23']);
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dayType=d=>HOL.has(ymd(d))||d.getDay()===0?'日曜・休日':d.getDay()===6?'土曜':'平日';
+const hira=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[ヶケ]/g,'け').toLowerCase().replace(/\s/g,'');
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('k2tt-'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('k2tt-'+k,JSON.stringify(v))}catch(e){}}};
+
+let D=null,S={o:'',d:'',mode:'now',date:'',time:'',sort:'time'},picking='o',ptab='list',zoom=innerWidth<600?1.5:1,lastRes=null,open=-1;
+
+function setSt(k,v){S[k]=v;window.claude?.hot?.snapshot?.(()=>S)}
+
+/* ---------- 検索 ---------- */
+function prep(){
+  for(const day in D.trips)for(const t of D.trips[day]){t.L=D.lines[t.l];t.nm=t.s.map(r=>t.L.stops[r[0]])}
+}
+function boards(day){ // stop -> [{t,pos,dep}]
+  const m={};
+  for(const t of D.trips[day])t.s.forEach((r,i)=>{if(r[2]!=='降車'&&t.nm.indexOf(t.nm[i])===i){(m[t.nm[i]]??=[]).push({t,i,dep:r[1]})}});
+  for(const k in m)m[k].sort((a,b)=>a.dep-b.dep);
+  return m;
+}
+const BC={};
+function routesFor(day,O,Dn){
+  const B=BC[day]??=boards(day),out=[];
+  for(const b of B[O]||[]){
+    const j=b.t.nm.indexOf(Dn,b.i+1);
+    if(j>0)out.push({legs:[{t:b.t,i:b.i,j}],dep:b.dep,arr:b.t.s[j][1],x:0});
+  }
+  // 1回乗換（系統どうしの分岐）
+  for(const b of B[O]||[]){
+    let best=null;
+    for(let k=b.i+1;k<b.t.s.length;k++){
+      const X=b.t.nm[k];if(X===Dn||X===O)continue;
+      const a1=b.t.s[k][1];
+      for(const c of B[X]||[]){
+        if(c.dep<a1)continue; if(c.dep-a1>60)break;
+        if(c.t.l===b.t.l)continue;
+        const j=c.t.nm.indexOf(Dn,c.i+1);if(j<0)continue;
+        const r={legs:[{t:b.t,i:b.i,j:k},{t:c.t,i:c.i,j}],dep:b.dep,arr:c.t.s[j][1],x:1};
+        if(!best||r.arr<best.arr||(r.arr===best.arr&&r.legs[1].t.s[r.legs[1].i][1]>best.legs[1].t.s[best.legs[1].i][1]))best=r;
+        break;
+      }
+    }
+    if(best)out.push(best);
+  }
+  // 劣る候補を除く（出発が早く到着が遅い乗換ルート）
+  return out.filter(r=>!out.some(q=>q!==r&&q.dep>=r.dep&&q.arr<=r.arr&&(q.x<r.x||(q.x===r.x&&(q.dep>r.dep||q.arr<r.arr)))));
+}
+function search(){
+  const O=S.o,Dn=S.d;
+  if(!O||!Dn){render({msg:'乗車と降車の停留所を選んでください。'});return}
+  if(O===Dn){render({msg:'乗車と降車に同じ停留所が選ばれています。'});return}
+  const base=S.mode==='now'?new Date():new Date((S.date||ymd(new Date()))+'T'+(S.time||'00:00'));
+  const T=base.getHours()*60+base.getMinutes();
+  const day0=new Date(base.getFullYear(),base.getMonth(),base.getDate());
+  let list=[];
+  const add=(off,f)=>{const d=new Date(day0);d.setDate(d.getDate()+off);const dt=dayType(d);
+    for(const r of routesFor(dt,O,Dn))if(f(r,off))list.push({...r,off,dt,date:d})};
+  if(S.mode==='arr'){
+    add(0,r=>r.arr<=T);
+    if(list.length<5)add(-1,()=>true);
+    list.sort((a,b)=>(b.off-a.off)||(b.dep-a.dep));
+    list=uniq(list).slice(0,5).reverse();
+  }else{
+    add(0,r=>r.dep>=T);
+    if(list.length<5)add(1,()=>true);
+    list.sort((a,b)=>(a.off-b.off)||(a.arr-b.arr)||(b.dep-a.dep));
+    list=uniq(list).slice(0,5);
+  }
+  const any=routesFor('平日',O,Dn).length+routesFor('土曜',O,Dn).length;
+  saveRecent(O,Dn);
+  lastRes={O,Dn,list,T,base,any};open=list.length?0:-1;render(lastRes);
+}
+function uniq(a){const s=new Set();return a.filter(r=>{const k=r.off+'|'+r.dep+'|'+r.arr+'|'+r.x;if(s.has(k))return false;s.add(k);return true})}
+
+/* ---------- 結果表示 ---------- */
+function fareOf(r){return (r.x+1)*FARE}
+function render(res){
+  const out=$('out');
+  if(res.msg){out.innerHTML=`<p class="empty">${esc(res.msg)}</p>`;return}
+  const {O,Dn,list}=res;
+  if(!list.length){out.innerHTML=`<div class="rhead"><h2>${esc(O)} → ${esc(Dn)}</h2></div><p class="empty">${res.any?'条件に合うバスが見つかりませんでした。':'この2つの停留所を結ぶ基幹2の便はありません。'}</p>`;return}
+  let arr=[...list];
+  if(S.sort==='x')arr.sort((a,b)=>a.x-b.x||(a.off-b.off)||a.arr-b.arr);
+  else if(S.sort==='fare')arr.sort((a,b)=>fareOf(a)-fareOf(b)||(a.off-b.off)||a.arr-b.arr);
+  const minArr=Math.min(...list.map(r=>r.off*1440+r.arr)),minX=Math.min(...list.map(r=>r.x)),minF=Math.min(...list.map(fareOf));
+  const difX=list.some(r=>r.x!==minX),difF=list.some(r=>fareOf(r)!==minF);
+  const nowM=res.T, isNow=S.mode==='now';
+  const lbl={now:'現在時刻',dep:'出発',arr:'到着'}[S.mode];
+  const when=isNow?`${hm(nowM)} 現在`:`${res.base.getMonth()+1}/${res.base.getDate()} ${hm(nowM)} ${lbl}`;
+  out.innerHTML=`<div class="rhead"><h2>${esc(O)} → ${esc(Dn)}</h2><span>${esc(when)}・${esc(list[0].dt)}ダイヤ</span></div>
+  <div class="tabs" role="group" aria-label="並べ替え">${[['time','時間順'],['x','乗換回数順'],['fare','料金順']].map(([k,v])=>`<button type="button" data-s="${k}" aria-pressed="${S.sort===k}">${v}</button>`).join('')}</div>
+  <ol class="res">${arr.map((r,n)=>{
+    const tags=[S.mode!=='arr'&&(r.off*1440+r.arr)===minArr?'<span class="tag f">早</span>':'',difX&&r.x===minX?'<span class="tag e">楽</span>':'',difF&&fareOf(r)===minF?'<span class="tag n">安</span>':''].join('');
+    const w=isNow&&r.off===0?r.dep-nowM:null;
+    const dayL=r.off===1?'<span class="tag n">翌日</span>':r.off===-1?'<span class="tag n">前日</span>':'';
+    const idx=list.indexOf(r);
+    return `<li class="r"><button class="rbtn" type="button" data-i="${idx}" aria-expanded="${open===idx}">
+      <div class="rtop"><span class="no">${n+1}</span><span class="tm">${hm(r.dep)}<span class="ar">→</span>${hm(r.arr)}</span><span class="tags">${dayL}${tags}</span></div>
+      <div class="meta"><span>所要 <b>${r.arr-r.dep}分</b></span><span>乗換 <b>${r.x}回</b></span><span class="fare">運賃 <b>${fareOf(r)}円</b></span>${w!==null?`<span class="wait">あと${w>=60?Math.floor(w/60)+'時間'+(w%60?w%60+'分':''):w+'分'}</span>`:''}</div>
+    </button>${open===idx?detail(r):''}</li>`}).join('')}</ol>`;
+}
+function detail(r){
+  let h='<div class="det">';
+  r.legs.forEach((g,k)=>{
+    const t=g.t,a=t.s[g.i],b=t.s[g.j],mids=[];
+    for(let i=g.i+1;i<g.j;i++)mids.push(`<li>${hm(t.s[i][1])}　${esc(t.nm[i])}</li>`);
+    const id='m'+k;
+    if(k>0)h+=`<div class="xfer">${esc(t.nm[g.i])}で乗換（待ち ${a[1]-r.legs[k-1].t.s[r.legs[k-1].j][1]}分）</div>`;
+    h+=`<div class="leg">
+      <div class="st"><span class="t">${hm(a[1])}</span><span class="s">${esc(t.nm[g.i])}</span><span class="p">${esc(a[2])}のりば 発</span></div>
+      <span class="dest">基幹2　${esc(t.L.dest)}行き${t.L.via&&!t.L.via.includes('市役所')?'（'+esc(t.L.via)+'）':''}</span>
+      <div class="mid">${g.j-g.i-1}駅を通過 ${mids.length?`<button type="button" data-v="${id}">停留所を表示</button>`:''}</div>
+      <ul class="via" id="${id}" hidden>${mids.join('')}</ul>
+      <div class="st"><span class="t">${hm(b[1])}</span><span class="s">${esc(t.nm[g.j])}</span><span class="p">着</span></div>
+    </div>`;
+  });
+  h+=`<div class="farebox">運賃　大人 <b>${fareOf(r)}円</b>　小児 ${(r.x+1)*FARE_C}円<br><span style="color:var(--gray);font-size:13px">現金・マナカ同額の1乗車210円（小児100円）${r.x?'。乗り継ぎは2乗車分の金額です。マナカの乗継割引などで安くなる場合があります':''}</span></div></div>`;
+  return h;
+}
+
+/* ---------- 停留所えらび ---------- */
+function openPicker(w){
+  picking=w;$('pttl').textContent=w==='o'?'乗車':'降車';$('q').value='';
+  $('sheet').hidden=false;document.body.style.overflow='hidden';drawPicker();
+  setTimeout(()=>$('q').focus(),50);
+}
+function closePicker(){$('sheet').hidden=true;document.body.style.overflow='';(picking==='o'?$('fo'):$('fd')).focus()}
+function choose(n){setSt(picking,n);saveStop(n);closePicker();syncOD();if(S.o&&S.d)search()}
+function syncOD(){
+  for(const [k,id,ph] of [['o','no','どこから乗りますか'],['d','nd','どこで降りますか']]){const e=$(id);e.textContent=S[k]||ph;e.classList.toggle('ph',!S[k])}
+}
+function stopBtn(n,q){
+  const y=D.stations[n].y;let nm=esc(n);
+  if(q){const i=n.indexOf(q);if(i>=0)nm=esc(n.slice(0,i))+'<mark>'+esc(q)+'</mark>'+esc(n.slice(i+q.length))}
+  const f=isFav(n);
+  return `<li><button class="pick" type="button" data-n="${esc(n)}"><span class="s">${nm}</span><span class="y">${esc(y)}</span></button><button class="fav" type="button" data-f="${esc(n)}" aria-pressed="${f}" aria-label="${esc(n)}を${f?'お気に入りから外す':'お気に入りに追加'}">${STAR}</button></li>`;
+}
+const STAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.8l2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93z"/></svg>';
+const favs=()=>store.get('fav',[]).filter(n=>D.stations[n]);
+const isFav=n=>favs().includes(n);
+function toggleFav(n){const a=favs();const i=a.indexOf(n);if(i>=0)a.splice(i,1);else a.push(n);store.set('fav',a)}
+function drawPicker(){
+  const q=$('q').value.trim(),pin=$('pin');
+  document.querySelectorAll('#ptabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===ptab));
+  if(q){
+    const hq=hira(q),names=Object.keys(D.stations);
+    const sc=n=>{const y=hira(D.stations[n].y),h=hira(n);return n.startsWith(q)||y.startsWith(hq)?0:n.includes(q)||y.includes(hq)||h.includes(hq)?1:9};
+    const hit=names.map(n=>[n,sc(n)]).filter(x=>x[1]<9).sort((a,b)=>(isFav(b[0])-isFav(a[0]))||a[1]-b[1]||D.stations[a[0]].y.localeCompare(D.stations[b[0]].y,'ja'));
+    pin.innerHTML=hit.length?`<p class="lbl">候補 ${hit.length}件</p><ul class="sug">${hit.map(x=>stopBtn(x[0],q)).join('')}</ul>`:`<p class="empty">「${esc(q)}」に当てはまる停留所がありません。<br>ひらがなでも探せます。</p>`;
+    return;
+  }
+  const rec=store.get('stops',[]).filter(n=>D.stations[n]);
+  const recH=rec.length?`<p class="lbl">最近えらんだ停留所</p><div class="chips">${rec.map(n=>`<button type="button" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:'';
+  if(ptab==='list'){
+    const op=store.get('open',[0]);
+    const fv=favs();
+    const favH=fv.length?`<section class="favs"><h3><span class="fav" style="width:auto;color:inherit" aria-hidden="true">${STAR.replace('fill="none"','fill="currentColor"')}</span>お気に入り</h3><ul class="sug">${fv.map(n=>stopBtn(n)).join('')}</ul></section>`:'<p class="lbl">☆をタップするとお気に入りに登録され、ここ（いちばん上）に表示されます。</p>';
+    pin.innerHTML=favH+recH+D.groups.map(([g,ns],i)=>`<details class="g" data-g="${i}" ${op.includes(i)?'open':''}><summary>${esc(g)}<span>${ns.length}停留所</span></summary><ul class="sug">${ns.map(n=>stopBtn(n)).join('')}</ul></details>`).join('');
+  }else{
+    pin.innerHTML=recH+`<div class="zoom"><button type="button" data-z="-1" aria-label="縮小">−</button><button type="button" data-z="1" aria-label="拡大">＋</button></div><div class="mapbox" id="mapbox">${mapSvg()}</div><p class="maphint">丸い印をタップして選びます。横にスクロールできます。位置は実際の停留所の座標をもとにした簡易地図です。</p>`;
+    const sel=document.querySelector('#mapbox g.sel');
+    if(sel){const mb=$('mapbox'),c=+sel.dataset.x;mb.scrollLeft=c-mb.clientWidth/2}
+  }
+}
+function mapSvg(){
+  const st=D.stations,ns=Object.keys(st);
+  const lat0=35.18,k=Math.cos(lat0*Math.PI/180);
+  const xs=ns.map(n=>st[n].lon*k),ys=ns.map(n=>st[n].lat);
+  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+  const W=Math.round(1100*zoom),pd=40,sc=(W-pd*2)/(maxX-minX),H=Math.round((maxY-minY)*sc+pd*2+150);
+  const P=n=>[pd+(st[n].lon*k-minX)*sc,pd+60+(maxY-st[n].lat)*sc];
+  const lines=D.lines.filter(l=>l.dir==='往').map(l=>`<polyline class="ln" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('')
+    +D.lines.filter(l=>l.dir==='復').map(l=>`<polyline class="ln b" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('');
+  const cur=S[picking];
+  const below=new Set([...D.groups[2][1],'桜通大津','栄']);
+  const dots=ns.map(n=>{const [x,y]=P(n);const lx=x+6,ly=below.has(n)?y+22:y-12,rot=below.has(n)?40:-40;return `<g data-n="${esc(n)}" data-x="${x.toFixed(0)}" class="${n===cur?'sel':''}" role="button" tabindex="0" aria-label="${esc(n)}"><circle class="hit" cx="${x}" cy="${y}" r="18"/><circle class="dot" cx="${x}" cy="${y}" r="7"/><text x="${lx}" y="${ly}" transform="rotate(${rot} ${lx} ${ly})">${esc(n)}</text></g>`}).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="基幹2の路線の簡易地図">${lines}${dots}</svg>`;
+}
+function saveStop(n){const a=store.get('stops',[]).filter(x=>x!==n);a.unshift(n);store.set('stops',a.slice(0,6))}
+function saveRecent(o,d){const a=store.get('pairs',[]).filter(x=>!(x[0]===o&&x[1]===d));a.unshift([o,d]);store.set('pairs',a.slice(0,5));drawRecent()}
+function drawRecent(){const a=store.get('pairs',[]).filter(p=>D.stations[p[0]]&&D.stations[p[1]]);$('recent').innerHTML=a.map((p,i)=>`<button type="button" data-p="${i}">${esc(p[0])} → ${esc(p[1])}</button>`).join('')}
+
+/* ---------- 時刻指定 ---------- */
+function syncMode(){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
+  const now=S.mode==='now';$('nowbox').hidden=!now;$('dt').hidden=now;$('tm').hidden=now;
+  if(!now){if(!S.date)setSt('date',ymd(new Date()));if(!S.time){const d=new Date();setSt('time',pad(d.getHours())+':'+pad(d.getMinutes()))}$('dt').value=S.date;$('tm').value=S.time}
+  tick();
+}
+function tick(){
+  const d=new Date();$('nowt').textContent=pad(d.getHours())+':'+pad(d.getMinutes());
+  const ref=S.mode==='now'?d:new Date((S.date||ymd(d))+'T00:00');
+  $('daytype').textContent=isNaN(ref)?'':dayType(ref)+'ダイヤ';
+}
+
+/* ---------- イベント ---------- */
+function bind(){
+  $('fo').onclick=()=>openPicker('o');$('fd').onclick=()=>openPicker('d');
+  $('swap').onclick=()=>{const o=S.o;setSt('o',S.d);setSt('d',o);syncOD();if(S.o&&S.d)search()};
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{setSt('mode',b.dataset.m);syncMode();if(lastRes)search()});
+  $('dt').onchange=e=>{setSt('date',e.target.value);tick()};$('tm').onchange=e=>setSt('time',e.target.value);
+  $('go').onclick=search;
+  $('recent').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=store.get('pairs',[])[+b.dataset.p];if(!p)return;setSt('o',p[0]);setSt('d',p[1]);syncOD();search()};
+  $('out').onclick=e=>{
+    const s=e.target.closest('[data-s]');if(s){setSt('sort',s.dataset.s);render(lastRes);return}
+    const v=e.target.closest('[data-v]');if(v){const u=$(v.dataset.v);u.hidden=!u.hidden;v.textContent=u.hidden?'停留所を表示':'閉じる';return}
+    const r=e.target.closest('.rbtn');if(r){const i=+r.dataset.i;open=open===i?-1:i;render(lastRes)}
+  };
+  $('px').onclick=closePicker;
+  $('sheet').addEventListener('keydown',e=>{if(e.key==='Escape')closePicker()});
+  $('q').oninput=drawPicker;
+  $('q').onkeydown=e=>{if(e.key==='Enter'){const f=document.querySelector('#pin .sug button.pick');if(f)choose(f.dataset.n)}};
+  $('ptabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;ptab=b.dataset.t;$('q').value='';drawPicker()};
+  $('pin').addEventListener('click',e=>{
+    const z=e.target.closest('[data-z]');if(z){zoom=Math.min(2.4,Math.max(.6,zoom*(+z.dataset.z>0?1.35:1/1.35)));drawPicker();return}
+    const f=e.target.closest('[data-f]');if(f){const y=document.querySelector('.pbody').scrollTop;toggleFav(f.dataset.f);drawPicker();document.querySelector('.pbody').scrollTop=y;const nf=[...document.querySelectorAll('#pin [data-f]')].find(x=>x.dataset.f===f.dataset.f);nf?.focus();return}
+    const b=e.target.closest('[data-n]');if(b)choose(b.dataset.n);
+  });
+  $('pin').addEventListener('keydown',e=>{const g=e.target.closest('g[data-n]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(g.dataset.n)}});
+  $('pin').addEventListener('toggle',e=>{const d=e.target.closest('details.g');if(!d)return;const op=[...document.querySelectorAll('details.g[open]')].map(x=>+x.dataset.g);store.set('open',op)},true);
+  setInterval(()=>{tick();if(S.mode==='now'&&lastRes&&lastRes.list.length&&new Date().getMinutes()!==lastRes.base.getMinutes())search()},15000);
+}
+function start(saved){
+  Object.assign(S,saved||{});
+  fetch('data.json').then(r=>r.json()).then(d=>{
+    D=d;prep();bind();syncOD();syncMode();drawRecent();
+    $('note').innerHTML=`時刻は${esc(D.source)}をもとにしています。到着時刻は各停留所の発車時刻から求めた目安で、終点の到着は前の停留所からの標準的な所要時間で計算しています。道路状況により前後します。ダイヤ改正や臨時ダイヤは反映されないため、お出かけ前に<a href="https://www.kotsu.city.nagoya.jp/rp/bus/timetable.html" target="_blank" rel="noopener">名古屋市交通局の時刻表</a>もご確認ください。`;
+    if(S.o&&S.d)search();
+  }).catch(()=>{$('out').innerHTML='<p class="empty">時刻表データを読み込めませんでした。再読み込みしてください。</p>'});
+}
+try{if('serviceWorker' in navigator&&!window.claude&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??null);
+}
+</script>
+</body>
+</html>
