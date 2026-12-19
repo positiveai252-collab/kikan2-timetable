@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>基幹バス時刻表</title>
-<meta name="claude:search" content="名古屋市バス「基幹2」の乗車停留所と降車停留所を選び、現在時刻・出発時刻・到着時刻から次のバスを最大5件探せる時刻表アプリ。停留所は入力の予測候補、方面別の折りたたみ一覧、路線の簡易マップから選べ、星印でお気に入りにした停留所は一覧のいちばん上に出る。結果には発着時刻、所要時間、乗換回数、運賃、のりばを表示する。白地に水色とオレンジの乗換案内風の画面。">
+<meta name="claude:search" content="名古屋市バス「基幹2」と名鉄バス（茶屋ケ坂〜名鉄バスセンター）の乗車停留所と降車停留所を選び、現在時刻・出発時刻・到着時刻から次のバスを最大5件探せる時刻表アプリ。停留所は入力の予測候補、方面別の折りたたみ一覧、路線の簡易マップから選べ、星印でお気に入りにした停留所は一覧のいちばん上に出る。結果には発着時刻、所要時間、乗換回数、運賃、のりばを表示する。白地に水色とオレンジの乗換案内風の画面。">
 <meta name="theme-color" content="#1aa3e6">
 <meta name="apple-mobile-web-app-title" content="基幹バス">
 <meta name="application-name" content="基幹バス">
@@ -134,6 +134,8 @@ details.g .sug li:last-child{border-bottom:0}
 .mapbox svg{display:block}
 .mapbox .ln{fill:none;stroke:var(--main);stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
 .mapbox .ln.b{stroke:var(--main-d);stroke-width:4}
+.mapbox .ln.m{stroke:var(--sub);stroke-width:3;stroke-dasharray:6 5}
+.dest.m{background:#fff1e0;color:#9a5a00}
 .mapbox .dot{fill:var(--bg);stroke:var(--main-d);stroke-width:3}
 .mapbox .hit{fill:transparent;cursor:pointer}
 .mapbox text{font-size:13px;fill:var(--ink);font-weight:500;paint-order:stroke;stroke:var(--soft);stroke-width:4px}
@@ -269,7 +271,7 @@ function render(res){
   const out=$('out');
   if(res.msg){out.innerHTML=`<p class="empty">${esc(res.msg)}</p>`;return}
   const {O,Dn,list}=res;
-  if(!list.length){out.innerHTML=`<div class="rhead"><h2>${esc(O)} → ${esc(Dn)}</h2></div><p class="empty">${res.any?'条件に合うバスが見つかりませんでした。':'この2つの停留所を結ぶ基幹2の便はありません。'}</p>`;return}
+  if(!list.length){out.innerHTML=`<div class="rhead"><h2>${esc(O)} → ${esc(Dn)}</h2></div><p class="empty">${res.any?'条件に合うバスが見つかりませんでした。':'この2つの停留所を結ぶバスはありません。'}</p>`;return}
   let arr=[...list];
   if(S.sort==='x')arr.sort((a,b)=>a.x-b.x||(a.off-b.off)||a.arr-b.arr);
   else if(S.sort==='fare')arr.sort((a,b)=>fareOf(a)-fareOf(b)||(a.off-b.off)||a.arr-b.arr);
@@ -298,14 +300,14 @@ function detail(r){
     const id='m'+k;
     if(k>0)h+=`<div class="xfer">${esc(t.nm[g.i])}で乗換（待ち ${a[1]-r.legs[k-1].t.s[r.legs[k-1].j][1]}分）</div>`;
     h+=`<div class="leg">
-      <div class="st"><span class="t">${hm(a[1])}</span><span class="s">${esc(t.nm[g.i])}</span><span class="p">${esc(a[2])}のりば 発</span></div>
-      <span class="dest">基幹2　${esc(t.L.dest)}行き${t.L.via&&!t.L.via.includes('市役所')?'（'+esc(t.L.via)+'）':''}</span>
+      <div class="st"><span class="t">${hm(a[1])}</span><span class="s">${esc(t.nm[g.i])}</span><span class="p">${a[2]?esc(a[2])+'のりば ':''}発</span></div>
+      <span class="dest${t.L.co?' m':''}">${t.L.co?'名鉄バス　'+esc(t.L.dest)+(t.L.dest.endsWith('方面')?'':'行き')+'（栄経由）':'市バス 基幹2　'+esc(t.L.dest)+'行き'+(t.L.via&&!t.L.via.includes('市役所')?'（'+esc(t.L.via)+'）':'')}</span>
       <div class="mid">${g.j-g.i-1}駅を通過 ${mids.length?`<button type="button" data-v="${id}">停留所を表示</button>`:''}</div>
       <ul class="via" id="${id}" hidden>${mids.join('')}</ul>
       <div class="st"><span class="t">${hm(b[1])}</span><span class="s">${esc(t.nm[g.j])}</span><span class="p">着</span></div>
     </div>`;
   });
-  h+=`<div class="farebox">運賃　大人 <b>${fareOf(r)}円</b>　小児 ${(r.x+1)*FARE_C}円<br><span style="color:var(--gray);font-size:13px">現金・マナカ同額の1乗車210円（小児100円）${r.x?'。乗り継ぎは2乗車分の金額です。マナカの乗継割引などで安くなる場合があります':''}</span></div></div>`;
+  h+=`<div class="farebox">運賃　大人 <b>${fareOf(r)}円</b>　小児 ${(r.x+1)*FARE_C}円<br><span style="color:var(--gray);font-size:13px">市バス・名鉄バスとも現金・マナカ同額の1乗車210円（小児100円）${r.x?'。乗り継ぎは2乗車分の金額です。マナカの乗継割引などで安くなる場合があります':''}</span></div></div>`;
   return h;
 }
 
@@ -360,12 +362,13 @@ function mapSvg(){
   const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
   const W=Math.round(1100*zoom),pd=40,sc=(W-pd*2)/(maxX-minX),H=Math.round((maxY-minY)*sc+pd*2+150);
   const P=n=>[pd+(st[n].lon*k-minX)*sc,pd+60+(maxY-st[n].lat)*sc];
-  const lines=D.lines.filter(l=>l.dir==='往').map(l=>`<polyline class="ln" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('')
-    +D.lines.filter(l=>l.dir==='復').map(l=>`<polyline class="ln b" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('');
+  const lines=D.lines.filter(l=>l.dir==='往'&&!l.co).map(l=>`<polyline class="ln" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('')
+    +D.lines.filter(l=>l.dir==='復'&&!l.co).map(l=>`<polyline class="ln b" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('')
+    +D.lines.filter(l=>l.co&&l.dir==='復').map(l=>`<polyline class="ln m" points="${l.stops.map(n=>P(n).map(v=>v.toFixed(1)).join(',')).join(' ')}"/>`).join('');
   const cur=S[picking];
   const below=new Set([...D.groups[2][1],'桜通大津','栄']);
   const dots=ns.map(n=>{const [x,y]=P(n);const lx=x+6,ly=below.has(n)?y+22:y-12,rot=below.has(n)?40:-40;return `<g data-n="${esc(n)}" data-x="${x.toFixed(0)}" class="${n===cur?'sel':''}" role="button" tabindex="0" aria-label="${esc(n)}"><circle class="hit" cx="${x}" cy="${y}" r="18"/><circle class="dot" cx="${x}" cy="${y}" r="7"/><text x="${lx}" y="${ly}" transform="rotate(${rot} ${lx} ${ly})">${esc(n)}</text></g>`}).join('');
-  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="基幹2の路線の簡易地図">${lines}${dots}</svg>`;
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-label="基幹バスの路線の簡易地図">${lines}${dots}</svg>`;
 }
 function saveStop(n){const a=store.get('stops',[]).filter(x=>x!==n);a.unshift(n);store.set('stops',a.slice(0,6))}
 function saveRecent(o,d){const a=store.get('pairs',[]).filter(x=>!(x[0]===o&&x[1]===d));a.unshift([o,d]);store.set('pairs',a.slice(0,5));drawRecent()}
@@ -415,7 +418,7 @@ function start(saved){
   Object.assign(S,saved||{});
   fetch('data.json').then(r=>r.json()).then(d=>{
     D=d;prep();bind();syncOD();syncMode();drawRecent();
-    $('note').innerHTML=`時刻は${esc(D.source)}をもとにしています。到着時刻は各停留所の発車時刻から求めた目安で、終点の到着は前の停留所からの標準的な所要時間で計算しています。道路状況により前後します。ダイヤ改正や臨時ダイヤは反映されないため、お出かけ前に<a href="https://www.kotsu.city.nagoya.jp/rp/bus/timetable.html" target="_blank" rel="noopener">名古屋市交通局の時刻表</a>もご確認ください。`;
+    $('note').innerHTML=`時刻は${esc(D.source)}をもとにしています。到着時刻は各停留所の発車時刻から求めた目安で、終点の到着は前の停留所からの標準的な所要時間で計算しています。道路状況により前後します。名鉄バス（本地ケ原線、茶屋ケ坂〜名鉄バスセンター間の主な停留所）は名鉄バスの時刻表（2026年12月19日確認）をもとにし、名鉄バスセンター発の途中停留所の時刻は所要時間から求めた目安です。ダイヤ改正や臨時ダイヤは反映されないため、お出かけ前に<a href="https://www.kotsu.city.nagoya.jp/rp/bus/timetable.html" target="_blank" rel="noopener">名古屋市交通局の時刻表</a>・<a href="https://trainbus.meitetsu.co.jp/" target="_blank" rel="noopener">名鉄バスの時刻表</a>もご確認ください。`;
     if(S.o&&S.d)search();
   }).catch(()=>{$('out').innerHTML='<p class="empty">時刻表データを読み込めませんでした。再読み込みしてください。</p>'});
 }
