@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>基幹2 時刻表</title>
+<title>基幹バス</title>
 <meta name="claude:search" content="名古屋市バス「基幹2」の乗車停留所と降車停留所を選び、現在時刻・出発時刻・到着時刻から次のバスを最大5件探せる時刻表アプリ。停留所は入力の予測候補、方面別の折りたたみ一覧、路線の簡易マップから選べ、星印でお気に入りにした停留所は一覧のいちばん上に出る。結果には発着時刻、所要時間、乗換回数、運賃、のりばを表示する。白地に水色とオレンジの乗換案内風の画面。">
 <meta name="theme-color" content="#1aa3e6">
+<meta name="apple-mobile-web-app-title" content="基幹バス">
+<meta name="application-name" content="基幹バス">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,7 +29,7 @@ header{background:var(--main);color:#fff}
 header .wrap{display:flex;align-items:center;gap:12px;padding-top:14px;padding-bottom:14px}
 .badge{background:#fff;color:var(--main-d);font-weight:700;border-radius:6px;padding:2px 10px;font-size:15px}
 :root[data-theme=dark] .badge{color:#0b7fbf}
-header h1{font-size:20px;margin:0;font-weight:700;line-height:1.2}
+header h1{font-size:22px;letter-spacing:.06em;margin:0;font-weight:700;line-height:1.2}
 header small{display:block;font-size:12px;opacity:.9;font-weight:400}
 /* search card */
 .card{background:var(--bg);border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.08);border:1px solid var(--line);margin-top:16px;padding:16px}
@@ -145,7 +147,7 @@ details.g .sug li:last-child{border-bottom:0}
 </style>
 </head>
 <body>
-<header><div class="wrap"><span class="badge">基幹2</span><h1>市バス時刻表<small>名古屋駅・栄 〜 猪高車庫・引山・四軒家</small></h1></div></header>
+<header><div class="wrap"><h1>基幹バス</h1></div></header>
 <main class="wrap">
   <section class="card" aria-label="検索条件">
     <div class="od">
